@@ -78,10 +78,14 @@ const cup = new THREE.Mesh(
 cup.castShadow = true;
 scene.add(cup);
 
-// Liquid.
+// Liquid. Color comes from attenuation (absorption through the volume),
+// not just the surface tint: with plain transmission the body reads as
+// clear and only the top surface shows color.
 const liquidMat = new THREE.MeshPhysicalMaterial({
-  color: new THREE.Color().setHSL(32 / 360, 0.85, 0.42),
-  roughness: 0.08, transmission: 0.55, thickness: 1.4, ior: 1.33, envMapIntensity: 0.9,
+  color: 0xffffff,
+  roughness: 0.08, transmission: 0.92, thickness: 1.6, ior: 1.33, envMapIntensity: 0.9,
+  attenuationColor: new THREE.Color().setHSL(32 / 360, 0.9, 0.45),
+  attenuationDistance: 0.45,
 });
 const liquidProfile: Array<[number, number]> = [
   [0.0, 0.20], [0.58, 0.20], [0.66, 1.28], [0.0, 1.28],
@@ -136,7 +140,7 @@ $('rough').addEventListener('input', (e) => {
 });
 $('hue').addEventListener('input', (e) => {
   const v = Number((e.target as HTMLInputElement).value);
-  liquidMat.color.setHSL(v / 360, 0.85, 0.42);
+  liquidMat.attenuationColor.setHSL(v / 360, 0.9, 0.45);
   $('hueV').textContent = `${v}°`;
 });
 $('light').addEventListener('input', (e) => {
