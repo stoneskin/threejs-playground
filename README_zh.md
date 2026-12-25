@@ -13,7 +13,7 @@ three.js 与 Blender 对比视频——AI 做 3D 全是写代码，three.js 是�
 
 | # | Demo | 看什么 |
 |---|------|--------|
-| 01 | [玻璃杯](glass-cup.html) | LatheGeometry 旋杯壁剖面 + `MeshPhysicalMaterial` transmission 折射；滑杆调粗糙度、液体颜色、灯光角度 |
+| 01 | [玻璃杯](glass-cup.html) | LatheGeometry 旋杯壁剖面 + `MeshPhysicalMaterial` transmission 折射；清水/威士忌/青柠苏打切换，滑杆调水位、粗糙度、灯光角度；冰块循环，点杯子有敲击声和晃动 |
 
 ## 运行
 
