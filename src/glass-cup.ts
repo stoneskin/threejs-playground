@@ -78,14 +78,15 @@ const cup = new THREE.Mesh(
 cup.castShadow = true;
 scene.add(cup);
 
-// Liquid. Color comes from attenuation (absorption through the volume),
-// not just the surface tint: with plain transmission the body reads as
-// clear and only the top surface shows color.
+// Liquid. Deliberately NOT a transmission material: transmissive objects
+// do not enter each other's refraction buffer in three.js, so a
+// transmissive liquid behind the transmissive cup wall is invisible
+// except for its top surface. A plain transparent material with real
+// color renders through the glass correctly.
 const liquidMat = new THREE.MeshPhysicalMaterial({
-  color: 0xffffff,
-  roughness: 0.08, transmission: 0.92, thickness: 1.6, ior: 1.33, envMapIntensity: 0.9,
-  attenuationColor: new THREE.Color().setHSL(32 / 360, 0.9, 0.45),
-  attenuationDistance: 0.45,
+  color: new THREE.Color().setHSL(32 / 360, 0.85, 0.42),
+  roughness: 0.08, transparent: true, opacity: 0.82,
+  ior: 1.33, envMapIntensity: 0.9, depthWrite: false,
 });
 const liquidProfile: Array<[number, number]> = [
   [0.0, 0.20], [0.58, 0.20], [0.66, 1.28], [0.0, 1.28],
@@ -140,7 +141,7 @@ $('rough').addEventListener('input', (e) => {
 });
 $('hue').addEventListener('input', (e) => {
   const v = Number((e.target as HTMLInputElement).value);
-  liquidMat.attenuationColor.setHSL(v / 360, 0.9, 0.45);
+  liquidMat.color.setHSL(v / 360, 0.85, 0.42);
   $('hueV').textContent = `${v}°`;
 });
 $('light').addEventListener('input', (e) => {
