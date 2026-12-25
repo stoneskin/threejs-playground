@@ -1,1 +1,0 @@
-{"dependencies":{"three":"^0.188.0"},"description":"three.js experiments: one repo, many small interactive 3D demos","devDependencies":{"@types/three":"^0.188.0","typescript":"^7.1.2","vite":"^8.4.6"},"name":"threejs-playground","private":true,"scripts":{"build":"tsc --noEmit && vite build","dev":"vite","preview":"vite preview"},"type":"module","version":"0.1.0"}

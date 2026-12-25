@@ -4,37 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>three.js 玻璃杯 demo — 拖着转，调着玩</title>
-<style>
-  * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; overflow: hidden; background: #101418; font-family: system-ui, sans-serif; }
-  #app { position: fixed; inset: 0; }
-  canvas { display: block; touch-action: none; }
-  #hud {
-    position: fixed; top: 12px; left: 12px; color: #e8eef4; pointer-events: none;
-    text-shadow: 0 1px 6px rgba(0,0,0,.7); line-height: 1.45;
-  }
-  #hud b { font-size: 17px; }
-  #hud span { display: block; font-size: 12.5px; opacity: .85; }
-  #fps { color: #8fd3a8; font-variant-numeric: tabular-nums; }
-  #panel {
-    position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px;
-    width: min(520px, calc(100vw - 24px));
-    background: rgba(18,24,32,.82); backdrop-filter: blur(10px);
-    border: 1px solid rgba(255,255,255,.14); border-radius: 16px;
-    padding: 12px 16px 14px; color: #e8eef4;
-  }
-  .row { display: flex; align-items: center; gap: 10px; margin: 7px 0; font-size: 13px; }
-  .row label { width: 86px; flex: none; opacity: .9; }
-  .row output { width: 38px; text-align: right; font-variant-numeric: tabular-nums; opacity: .85; }
-  input[type=range] { flex: 1; accent-color: #5db9e8; height: 28px; }
-  .btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-  button {
-    flex: 1; min-width: 96px; padding: 9px 6px; border-radius: 10px; cursor: pointer;
-    border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07);
-    color: #e8eef4; font-size: 13.5px;
-  }
-  button.on { background: #256d96; border-color: #5db9e8; }
-</style>
+<style>*{box-sizing:border-box;margin:0}html,body{background:#101418;height:100%;font-family:system-ui,sans-serif;overflow:hidden}#app{position:fixed;inset:0}canvas{touch-action:none;display:block}#hud{color:#e8eef4;pointer-events:none;text-shadow:0 1px 6px #000000b3;line-height:1.45;position:fixed;top:12px;left:12px}#hud b{font-size:17px}#hud span{opacity:.85;font-size:12.5px;display:block}#fps{color:#8fd3a8;font-variant-numeric:tabular-nums}#panel{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#e8eef4;background:#121820d1;border:1px solid #ffffff24;border-radius:16px;width:min(520px,100vw - 24px);padding:12px 16px 14px;position:fixed;bottom:14px;left:50%;transform:translate(-50%)}.row{align-items:center;gap:10px;margin:7px 0;font-size:13px;display:flex}.row label{opacity:.9;flex:none;width:86px}.row output{text-align:right;font-variant-numeric:tabular-nums;opacity:.85;width:38px}input[type=range]{accent-color:#5db9e8;flex:1;height:28px}.btns{flex-wrap:wrap;gap:8px;margin-top:10px;display:flex}button{cursor:pointer;color:#e8eef4;background:#ffffff12;border:1px solid #fff3;border-radius:10px;flex:1;min-width:96px;padding:9px 6px;font-size:13.5px}button.on{background:#256d96;border-color:#5db9e8}</style>
+  <script type="module" crossorigin src="./assets/glassCup-Yiu6diG-.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -53,6 +24,5 @@
     <button id="balls" class="on">背景彩球</button>
   </div>
 </div>
-<script type="module" src="/src/glass-cup.ts"></script>
 </body>
 </html>
