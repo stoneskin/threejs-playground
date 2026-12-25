@@ -8,6 +8,8 @@ Small interactive three.js experiments: one repo, many demos. Started
 (interactive, in the browser, 60 fps), Blender the film-set half
 (ray-traced, minutes per frame). This repo only does the live half.
 
+Live: https://stoneskin.github.io/threejs-playground/
+
 ## Demos
 
 | # | Demo | What it shows |

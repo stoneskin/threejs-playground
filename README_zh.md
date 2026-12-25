@@ -7,6 +7,8 @@ three.js 与 Blender 对比视频——AI 做 3D 全是写代码，three.js 是�
 那一半（能互动、浏览器里跑、每秒 60 帧），Blender 是电影片场那一半
 （光线慢慢算、一帧几分钟）。这个仓只做能动的那一半。
 
+在线玩：https://stoneskin.github.io/threejs-playground/
+
 ## Demo 列表
 
 | # | Demo | 看什么 |
