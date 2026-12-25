@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>threejs-playground</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #101418; color: #e8eef4; font-family: system-ui, sans-serif; padding: 40px 20px; }
+  main { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 28px; margin-bottom: 8px; }
+  p { opacity: .8; line-height: 1.6; margin-bottom: 28px; }
+  a.card {
+    display: block; padding: 18px 20px; margin-bottom: 14px; border-radius: 16px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.13);
+    color: inherit; text-decoration: none;
+  }
+  a.card:hover { border-color: #5db9e8; }
+  a.card b { font-size: 17px; display: block; margin-bottom: 4px; }
+  a.card span { font-size: 13.5px; opacity: .78; line-height: 1.55; }
+</style>
+</head>
+<body>
+<main>
+  <h1>threejs-playground</h1>
+  <p>three.js 小实验集：一个仓，多个能拖能调的 3D demo。起因是亚里那期《刷屏的 AI 3D 画面是怎么做的》——AI 做 3D 全是写代码，要能动用 three.js，要像真的用 Blender。这里只做能动的那一半。</p>
+  <a class="card" href="./glass-cup.html">
+    <b>01 · 玻璃杯</b>
+    <span>视频里 three.js 与 Blender 对比的那只杯子：LatheGeometry 旋出杯壁，MeshPhysicalMaterial 全 transmission 折射。拖动旋转，滑杆调粗糙度、液体颜色、灯光角度。</span>
+  </a>
+</main>
+</body>
+</html>
