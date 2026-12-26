@@ -33,3 +33,14 @@ npm run build   # typecheck + production build into dist/
 Stack: Vite + TypeScript + three.js, nothing else. Learning reference:
 the official [three.js examples](https://threejs.org/examples/) — copy an
 example, then change it.
+
+## Deploy & cache
+
+GitHub Pages serves the `gh-pages` branch (build output). After merging
+to `main`, republish: `npm run build`, then push the contents of `dist/`
+to `gh-pages`. Asset file names carry a content hash and the HTML sends
+no-cache meta, so a fresh deploy is picked up without manual cache
+clearing. Every page shows a version badge in the top-right corner
+(`v<version> · built <time>`) — if the stamp does not change after a
+deploy, the browser is still serving cache. Bump `version` in
+`package.json` with each user-visible change.
