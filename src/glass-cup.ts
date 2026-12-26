@@ -112,6 +112,7 @@ type Drink = keyof typeof DRINKS;
 let drink: Drink = 'whisky';
 let level = 0.62; // fraction of inner height
 const liquid = new THREE.Mesh(new THREE.BufferGeometry(), liquidMat);
+liquid.renderOrder = 2; // after ice, so submerged cubes get tinted
 cupGroup.add(liquid);
 
 // Inner wall radius from the cup profile, so the liquid hugs the glass
@@ -151,9 +152,13 @@ buildLiquid();
 
 // Ice cubes.
 const iceGroup = new THREE.Group();
+// Ice: plain transparent, not transmission — transmissive cubes vanish
+// behind the transmissive cup wall at some angles (same refraction-
+// buffer rule as the liquid). renderOrder 1 puts ice before the liquid
+// (2) so submerged parts get tinted by the drink.
 const iceMat = new THREE.MeshPhysicalMaterial({
-  color: 0xdff2ff, roughness: 0.22, transmission: 0.85,
-  thickness: 0.5, ior: 1.31, envMapIntensity: 1.2,
+  color: 0xdff2ff, roughness: 0.25, transparent: true, opacity: 0.55,
+  depthWrite: false, envMapIntensity: 1.2, flatShading: true,
 });
 const icePoses: Array<[number, number, number, number]> = [
   [0.22, 1.18, 0.10, 0.4], [-0.26, 1.05, -0.14, 1.1],
@@ -163,6 +168,7 @@ for (const [x, y, z, r] of icePoses) {
   const cube = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), iceMat);
   cube.position.set(x, y, z);
   cube.rotation.set(r, r * 1.7, r * 0.6);
+  cube.renderOrder = 1;
   iceGroup.add(cube);
 }
 cupGroup.add(iceGroup);
