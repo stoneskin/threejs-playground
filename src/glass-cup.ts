@@ -191,6 +191,11 @@ $('level').addEventListener('input', (e) => {
   buildLiquid();
   $('levelV').textContent = `${v}%`;
 });
+$('opacity').addEventListener('input', (e) => {
+  const v = Number((e.target as HTMLInputElement).value);
+  liquidMat.opacity = v;
+  $('opacityV').textContent = v.toFixed(2);
+});
 for (const name of Object.keys(DRINKS) as Drink[]) {
   $(`drink-${name}`).addEventListener('click', () => {
     drink = name;
