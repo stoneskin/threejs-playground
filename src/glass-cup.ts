@@ -73,6 +73,10 @@ const glassMat = new THREE.MeshPhysicalMaterial({
   transmission: 1, thickness: 0.35, ior: 1.5,
   clearcoat: 0.6, clearcoatRoughness: 0.1,
   envMapIntensity: 1.4, specularIntensity: 1.1,
+  // No depth write: the transparent liquid renders after the glass
+  // (three.js order: opaque, transmissive, transparent) and must pass
+  // the depth test against the cup wall to be visible from the side.
+  depthWrite: false,
 });
 const cupGroup = new THREE.Group();
 scene.add(cupGroup);
@@ -83,17 +87,19 @@ const cup = new THREE.Mesh(
 cup.castShadow = true;
 cupGroup.add(cup);
 
-// Liquid: opaque with a vertex-color gradient (darker at the bottom,
-// like absorption through depth). Two earlier versions failed on device:
+// Liquid: semi-transparent with a vertex-color gradient (darker at the
+// bottom, like absorption through depth). Failure history on device:
 // transmissive liquid is invisible behind the transmissive cup wall
-// (transmissive objects do not enter each other's refraction buffer),
-// and transparent liquid with depthWrite off lost the depth test against
-// the glass from the side, showing only through the top opening.
-// Opaque objects always enter the transmission buffer, so the body
-// reads colored from every angle.
+// (transmissive objects do not enter each other's refraction buffer);
+// transparent liquid lost the depth test against the glass from the
+// side, showing only through the top opening; opaque liquid fixed
+// visibility but looked solid. This version keeps transparency and
+// removes the depth blocker instead: glass writes no depth, so the
+// liquid blends over the refracted background from every angle.
 const liquidMat = new THREE.MeshPhysicalMaterial({
   vertexColors: true, roughness: 0.12, clearcoat: 0.8,
   clearcoatRoughness: 0.15, envMapIntensity: 0.9,
+  transparent: true, opacity: 0.78, depthWrite: false,
 });
 const DRINKS = {
   water: { top: 0x9fd4e8, bottom: 0x4d8fb5 },
