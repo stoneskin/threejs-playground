@@ -70,7 +70,9 @@ const profile: Array<[number, number]> = [
 ];
 const glassMat = new THREE.MeshPhysicalMaterial({
   color: 0xffffff, metalness: 0, roughness: 0.05,
-  transmission: 1, thickness: 0.35, ior: 1.5,
+  // thickness is the refraction volume depth, not the visual wall:
+  // 0.35 exaggerated the offset and made the wall look thick.
+  transmission: 1, thickness: 0.12, ior: 1.5,
   clearcoat: 0.6, clearcoatRoughness: 0.1,
   envMapIntensity: 1.4, specularIntensity: 1.1,
   // No depth write: the transparent liquid renders after the glass
@@ -110,14 +112,25 @@ type Drink = keyof typeof DRINKS;
 let drink: Drink = 'whisky';
 let level = 0.62; // fraction of inner height
 const liquid = new THREE.Mesh(new THREE.BufferGeometry(), liquidMat);
+liquid.renderOrder = 2; // after ice, so submerged cubes get tinted
 cupGroup.add(liquid);
 
+// Inner wall radius from the cup profile, so the liquid hugs the glass
+// instead of floating inside it with a visible gap ring.
+function innerRadius(y: number): number {
+  if (y <= 1.50) return 0.61 + (y - 0.22) * (0.10 / 1.28);
+  return 0.71 + (y - 1.50) * (0.03 / 0.45);
+}
 function buildLiquid(): void {
   const topY = 0.22 + level * 1.45;
-  const topR = 0.585 + (topY - 0.22) * 0.055;
+  const gap = 0.006;
   const pts: Array<[number, number]> = [
-    [0.0, 0.20], [0.57, 0.20], [topR, topY], [0.0, topY],
+    [0.0, 0.20],
+    [innerRadius(0.22) - gap, 0.20],
+    [innerRadius(Math.min(topY, 1.50)) - gap, Math.min(topY, 1.50)],
   ];
+  if (topY > 1.50) pts.push([innerRadius(topY) - gap, topY]);
+  pts.push([0.0, topY]);
   const geo = new THREE.LatheGeometry(
     pts.map(([x, y]) => new THREE.Vector2(x, y)), 72,
   );
@@ -139,9 +152,13 @@ buildLiquid();
 
 // Ice cubes.
 const iceGroup = new THREE.Group();
+// Ice: plain transparent, not transmission — transmissive cubes vanish
+// behind the transmissive cup wall at some angles (same refraction-
+// buffer rule as the liquid). renderOrder 1 puts ice before the liquid
+// (2) so submerged parts get tinted by the drink.
 const iceMat = new THREE.MeshPhysicalMaterial({
-  color: 0xdff2ff, roughness: 0.22, transmission: 0.85,
-  thickness: 0.5, ior: 1.31, envMapIntensity: 1.2,
+  color: 0xdff2ff, roughness: 0.25, transparent: true, opacity: 0.55,
+  depthWrite: false, envMapIntensity: 1.2, flatShading: true,
 });
 const icePoses: Array<[number, number, number, number]> = [
   [0.22, 1.18, 0.10, 0.4], [-0.26, 1.05, -0.14, 1.1],
@@ -151,6 +168,7 @@ for (const [x, y, z, r] of icePoses) {
   const cube = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), iceMat);
   cube.position.set(x, y, z);
   cube.rotation.set(r, r * 1.7, r * 0.6);
+  cube.renderOrder = 1;
   iceGroup.add(cube);
 }
 cupGroup.add(iceGroup);
@@ -190,6 +208,11 @@ $('level').addEventListener('input', (e) => {
   level = v / 100;
   buildLiquid();
   $('levelV').textContent = `${v}%`;
+});
+$('opacity').addEventListener('input', (e) => {
+  const v = Number((e.target as HTMLInputElement).value);
+  liquidMat.opacity = v;
+  $('opacityV').textContent = v.toFixed(2);
 });
 for (const name of Object.keys(DRINKS) as Drink[]) {
   $(`drink-${name}`).addEventListener('click', () => {
