@@ -2,10 +2,14 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>three.js 玻璃杯 demo — 拖着转，调着玩</title>
 <style>*{box-sizing:border-box;margin:0}html,body{background:#101418;height:100%;font-family:system-ui,sans-serif;overflow:hidden}#app{position:fixed;inset:0}canvas{touch-action:none;display:block}#hud{color:#e8eef4;pointer-events:none;text-shadow:0 1px 6px #000000b3;line-height:1.45;position:fixed;top:12px;left:12px}#hud b{font-size:17px}#hud span{opacity:.85;font-size:12.5px;display:block}#fps{color:#8fd3a8;font-variant-numeric:tabular-nums}#panel{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#e8eef4;background:#121820d1;border:1px solid #ffffff24;border-radius:16px;width:min(520px,100vw - 24px);padding:12px 16px 14px;position:fixed;bottom:14px;left:50%;transform:translate(-50%)}.row{align-items:center;gap:10px;margin:7px 0;font-size:13px;display:flex}.row label{opacity:.9;flex:none;width:86px}.row output{text-align:right;font-variant-numeric:tabular-nums;opacity:.85;width:38px}input[type=range]{accent-color:#5db9e8;flex:1;height:28px}.btns{flex-wrap:wrap;gap:8px;margin-top:10px;display:flex}button{cursor:pointer;color:#e8eef4;background:#ffffff12;border:1px solid #fff3;border-radius:10px;flex:1;min-width:96px;padding:9px 6px;font-size:13.5px}button.on{background:#256d96;border-color:#5db9e8}</style>
-  <script type="module" crossorigin src="./assets/glassCup-Yiu6diG-.js"></script>
+  <script type="module" crossorigin src="./assets/glassCup-he635nLd.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/version-BFoJm_pZ.js">
 </head>
 <body>
 <div id="app"></div>
@@ -15,12 +19,18 @@
   <span>视频里那只杯子：Blender 慢慢算，three.js 现场演</span>
 </div>
 <div id="panel">
+  <div class="btns">
+    <button id="drink-water">清水</button>
+    <button id="drink-whisky" class="on">威士忌</button>
+    <button id="drink-soda">青柠苏打</button>
+  </div>
+  <div class="row"><label>水位</label><input id="level" type="range" min="15" max="92" step="1" value="62"><output id="levelV">62%</output></div>
   <div class="row"><label>玻璃粗糙度</label><input id="rough" type="range" min="0" max="0.6" step="0.01" value="0.05"><output id="roughV">0.05</output></div>
-  <div class="row"><label>液体颜色</label><input id="hue" type="range" min="0" max="360" step="1" value="32"><output id="hueV">32°</output></div>
   <div class="row"><label>灯光角度</label><input id="light" type="range" min="-120" max="120" step="1" value="40"><output id="lightV">40°</output></div>
   <div class="btns">
     <button id="spin" class="on">自动旋转</button>
-    <button id="ice" class="on">冰块</button>
+    <button id="ice" class="on">冰块 ×3</button>
+    <button id="tap">敲一下</button>
     <button id="balls" class="on">背景彩球</button>
   </div>
 </div>

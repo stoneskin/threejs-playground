@@ -1,0 +1,1 @@
+import{t as e}from"./version-BFoJm_pZ.js";e();
