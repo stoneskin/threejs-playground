@@ -31,3 +31,12 @@ npm run build   # 类型检查 + 生产构建到 dist/
 
 技术栈：Vite + TypeScript + three.js，没别的。学习参照官方
 [three.js examples](https://threejs.org/examples/)——抄一个例子，然后改它。
+
+## 部署与缓存
+
+GitHub Pages 托管 `gh-pages` 分支（构建产物）。merge 进 `main` 后重新
+发布：`npm run build`，把 `dist/` 内容推到 `gh-pages`。资源文件名带
+content hash，HTML 带 no-cache meta，新部署不用手动清缓存就能生效。
+每页右上角有版本徽标（`v<版本> · built <时间>`）——部署后徽标没变，
+就是浏览器还在给缓存。用户可见的改动记得 bump `package.json` 的
+`version`。
