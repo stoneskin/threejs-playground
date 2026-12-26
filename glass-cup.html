@@ -44,12 +44,18 @@
   <span>视频里那只杯子：Blender 慢慢算，three.js 现场演</span>
 </div>
 <div id="panel">
+  <div class="btns">
+    <button id="drink-water">清水</button>
+    <button id="drink-whisky" class="on">威士忌</button>
+    <button id="drink-soda">青柠苏打</button>
+  </div>
+  <div class="row"><label>水位</label><input id="level" type="range" min="15" max="92" step="1" value="62"><output id="levelV">62%</output></div>
   <div class="row"><label>玻璃粗糙度</label><input id="rough" type="range" min="0" max="0.6" step="0.01" value="0.05"><output id="roughV">0.05</output></div>
-  <div class="row"><label>液体颜色</label><input id="hue" type="range" min="0" max="360" step="1" value="32"><output id="hueV">32°</output></div>
   <div class="row"><label>灯光角度</label><input id="light" type="range" min="-120" max="120" step="1" value="40"><output id="lightV">40°</output></div>
   <div class="btns">
     <button id="spin" class="on">自动旋转</button>
-    <button id="ice" class="on">冰块</button>
+    <button id="ice" class="on">冰块 ×3</button>
+    <button id="tap">敲一下</button>
     <button id="balls" class="on">背景彩球</button>
   </div>
 </div>

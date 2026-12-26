@@ -14,7 +14,7 @@ Live: https://stoneskin.github.io/threejs-playground/
 
 | # | Demo | What it shows |
 |---|------|---------------|
-| 01 | [Glass cup](glass-cup.html) | LatheGeometry cup profile + `MeshPhysicalMaterial` transmission refraction; sliders for roughness, liquid color, light angle |
+| 01 | [Glass cup](glass-cup.html) | LatheGeometry cup profile + `MeshPhysicalMaterial` transmission refraction; drink presets (water / whisky / lime soda), sliders for fill level, roughness, light angle; ice cycle, tap the cup for a clink and wobble |
 
 ## Run
 

@@ -71,30 +71,62 @@ const glassMat = new THREE.MeshPhysicalMaterial({
   clearcoat: 0.6, clearcoatRoughness: 0.1,
   envMapIntensity: 1.4, specularIntensity: 1.1,
 });
+const cupGroup = new THREE.Group();
+scene.add(cupGroup);
 const cup = new THREE.Mesh(
   new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 96),
   glassMat,
 );
 cup.castShadow = true;
-scene.add(cup);
+cupGroup.add(cup);
 
-// Liquid. Deliberately NOT a transmission material: transmissive objects
-// do not enter each other's refraction buffer in three.js, so a
-// transmissive liquid behind the transmissive cup wall is invisible
-// except for its top surface. A plain transparent material with real
-// color renders through the glass correctly.
+// Liquid: opaque with a vertex-color gradient (darker at the bottom,
+// like absorption through depth). Two earlier versions failed on device:
+// transmissive liquid is invisible behind the transmissive cup wall
+// (transmissive objects do not enter each other's refraction buffer),
+// and transparent liquid with depthWrite off lost the depth test against
+// the glass from the side, showing only through the top opening.
+// Opaque objects always enter the transmission buffer, so the body
+// reads colored from every angle.
 const liquidMat = new THREE.MeshPhysicalMaterial({
-  color: new THREE.Color().setHSL(32 / 360, 0.85, 0.42),
-  roughness: 0.08, transparent: true, opacity: 0.82,
-  ior: 1.33, envMapIntensity: 0.9, depthWrite: false,
+  vertexColors: true, roughness: 0.12, clearcoat: 0.8,
+  clearcoatRoughness: 0.15, envMapIntensity: 0.9,
 });
-const liquidProfile: Array<[number, number]> = [
-  [0.0, 0.20], [0.58, 0.20], [0.66, 1.28], [0.0, 1.28],
-];
-scene.add(new THREE.Mesh(
-  new THREE.LatheGeometry(liquidProfile.map(([x, y]) => new THREE.Vector2(x, y)), 72),
-  liquidMat,
-));
+const DRINKS = {
+  water: { top: 0x9fd4e8, bottom: 0x4d8fb5 },
+  whisky: { top: 0xe09a3c, bottom: 0x8a4d12 },
+  soda: { top: 0xa8e063, bottom: 0x4d8f2e },
+} as const;
+type Drink = keyof typeof DRINKS;
+let drink: Drink = 'whisky';
+let level = 0.62; // fraction of inner height
+const liquid = new THREE.Mesh(new THREE.BufferGeometry(), liquidMat);
+cupGroup.add(liquid);
+
+function buildLiquid(): void {
+  const topY = 0.22 + level * 1.45;
+  const topR = 0.585 + (topY - 0.22) * 0.055;
+  const pts: Array<[number, number]> = [
+    [0.0, 0.20], [0.57, 0.20], [topR, topY], [0.0, topY],
+  ];
+  const geo = new THREE.LatheGeometry(
+    pts.map(([x, y]) => new THREE.Vector2(x, y)), 72,
+  );
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const top = new THREE.Color(DRINKS[drink].top);
+  const bottom = new THREE.Color(DRINKS[drink].bottom);
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i += 1) {
+    const t = THREE.MathUtils.clamp((pos.getY(i) - 0.2) / Math.max(topY - 0.2, 0.01), 0, 1);
+    c.copy(bottom).lerp(top, t);
+    colors.set([c.r, c.g, c.b], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  liquid.geometry.dispose();
+  liquid.geometry = geo;
+}
+buildLiquid();
 
 // Ice cubes.
 const iceGroup = new THREE.Group();
@@ -112,7 +144,12 @@ for (const [x, y, z, r] of icePoses) {
   cube.rotation.set(r, r * 1.7, r * 0.6);
   iceGroup.add(cube);
 }
-scene.add(iceGroup);
+cupGroup.add(iceGroup);
+let iceCount = 3;
+function applyIce(): void {
+  iceGroup.children.forEach((cube, i) => { cube.visible = i < iceCount; });
+}
+applyIce();
 
 // Background balls: look through the glass to see refraction working.
 const ballGroup = new THREE.Group();
@@ -139,11 +176,21 @@ $('rough').addEventListener('input', (e) => {
   glassMat.roughness = v;
   $('roughV').textContent = v.toFixed(2);
 });
-$('hue').addEventListener('input', (e) => {
+$('level').addEventListener('input', (e) => {
   const v = Number((e.target as HTMLInputElement).value);
-  liquidMat.color.setHSL(v / 360, 0.85, 0.42);
-  $('hueV').textContent = `${v}°`;
+  level = v / 100;
+  buildLiquid();
+  $('levelV').textContent = `${v}%`;
 });
+for (const name of Object.keys(DRINKS) as Drink[]) {
+  $(`drink-${name}`).addEventListener('click', () => {
+    drink = name;
+    buildLiquid();
+    for (const n of Object.keys(DRINKS)) {
+      $(`drink-${n}`).classList.toggle('on', n === name);
+    }
+  });
+}
 $('light').addEventListener('input', (e) => {
   const v = Number((e.target as HTMLInputElement).value);
   placeLight(v);
@@ -154,13 +201,50 @@ function setSpin(on: boolean): void {
   $('spin').classList.toggle('on', on);
 }
 $('spin').addEventListener('click', () => setSpin(!controls.autoRotate));
-$('ice').addEventListener('click', (e) => {
-  iceGroup.visible = !iceGroup.visible;
-  (e.currentTarget as HTMLElement).classList.toggle('on', iceGroup.visible);
+$('ice').addEventListener('click', () => {
+  iceCount = (iceCount + 1) % 5; // 0..4 cubes, then wraps
+  applyIce();
+  $('ice').textContent = iceCount === 0 ? '加冰' : `冰块 ×${iceCount}`;
+  $('ice').classList.toggle('on', iceCount > 0);
 });
 $('balls').addEventListener('click', (e) => {
   ballGroup.visible = !ballGroup.visible;
   (e.currentTarget as HTMLElement).classList.toggle('on', ballGroup.visible);
+});
+
+// Tap the cup (or the button): clink + wobble. A tap is a pointerup
+// close to its pointerdown, so dragging to rotate does not trigger it.
+let wobble = 0;
+let audio: AudioContext | undefined;
+function tapCup(): void {
+  wobble = 1;
+  audio ??= new AudioContext();
+  const t = audio.currentTime;
+  for (const freq of [2093, 3136]) {
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.12, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + 0.7);
+  }
+}
+$('tap').addEventListener('click', tapCup);
+let downAt: [number, number] | undefined;
+renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!downAt) return;
+  const moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
+  downAt = undefined;
+  if (moved > 6) return;
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(
+    new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1),
+    camera,
+  );
+  if (ray.intersectObject(cup).length > 0) tapCup();
 });
 
 addEventListener('resize', () => {
@@ -173,6 +257,14 @@ addEventListener('resize', () => {
 let frames = 0;
 let last = performance.now();
 renderer.setAnimationLoop(() => {
+  if (wobble > 0.001) {
+    const t = performance.now() / 1000;
+    cupGroup.rotation.z = Math.sin(t * 22) * 0.035 * wobble;
+    cupGroup.rotation.x = Math.cos(t * 19) * 0.02 * wobble;
+    wobble *= 0.94;
+  } else {
+    cupGroup.rotation.set(0, 0, 0);
+  }
   controls.update();
   renderer.render(scene, camera);
   frames += 1;
