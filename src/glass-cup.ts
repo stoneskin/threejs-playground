@@ -70,7 +70,9 @@ const profile: Array<[number, number]> = [
 ];
 const glassMat = new THREE.MeshPhysicalMaterial({
   color: 0xffffff, metalness: 0, roughness: 0.05,
-  transmission: 1, thickness: 0.35, ior: 1.5,
+  // thickness is the refraction volume depth, not the visual wall:
+  // 0.35 exaggerated the offset and made the wall look thick.
+  transmission: 1, thickness: 0.12, ior: 1.5,
   clearcoat: 0.6, clearcoatRoughness: 0.1,
   envMapIntensity: 1.4, specularIntensity: 1.1,
   // No depth write: the transparent liquid renders after the glass
@@ -112,12 +114,22 @@ let level = 0.62; // fraction of inner height
 const liquid = new THREE.Mesh(new THREE.BufferGeometry(), liquidMat);
 cupGroup.add(liquid);
 
+// Inner wall radius from the cup profile, so the liquid hugs the glass
+// instead of floating inside it with a visible gap ring.
+function innerRadius(y: number): number {
+  if (y <= 1.50) return 0.61 + (y - 0.22) * (0.10 / 1.28);
+  return 0.71 + (y - 1.50) * (0.03 / 0.45);
+}
 function buildLiquid(): void {
   const topY = 0.22 + level * 1.45;
-  const topR = 0.585 + (topY - 0.22) * 0.055;
+  const gap = 0.006;
   const pts: Array<[number, number]> = [
-    [0.0, 0.20], [0.57, 0.20], [topR, topY], [0.0, topY],
+    [0.0, 0.20],
+    [innerRadius(0.22) - gap, 0.20],
+    [innerRadius(Math.min(topY, 1.50)) - gap, Math.min(topY, 1.50)],
   ];
+  if (topY > 1.50) pts.push([innerRadius(topY) - gap, topY]);
+  pts.push([0.0, topY]);
   const geo = new THREE.LatheGeometry(
     pts.map(([x, y]) => new THREE.Vector2(x, y)), 72,
   );
