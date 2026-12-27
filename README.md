@@ -15,6 +15,7 @@ Live: https://stoneskin.github.io/threejs-playground/
 | # | Demo | What it shows |
 |---|------|---------------|
 | 01 | [Glass cup](glass-cup.html) | LatheGeometry cup profile + `MeshPhysicalMaterial` transmission refraction; drink presets (water / whisky / lime soda), sliders for fill level, roughness, light angle; ice cycle, tap the cup for a clink and wobble |
+| 02 | [Model viewer](model-viewer.html) | Drag in GLB/GLTF/OBJ/STL models (e.g. from image-to-3D generators) or an image (luminance relief plane, pseudo-3D); wireframe, auto-rotate, light/dark background; files stay in the browser |
 
 ## Run
 
