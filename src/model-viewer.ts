@@ -1,0 +1,257 @@
+// Demo 02 — model viewer.
+// Drag in a GLB/GLTF/OBJ/STL model (e.g. from an image-to-3D generator
+// like Tripo) and orbit it; drag in an image and it becomes a relief
+// plane displaced by luminance — pseudo-3D, not real modeling, and the
+// page says so. Everything runs locally; files never leave the browser.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { showVersionBadge } from './version';
+
+showVersionBadge();
+
+const app = document.getElementById('app')!;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x101418);
+scene.environment = new THREE.PMREMGenerator(renderer)
+  .fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.01, 500);
+camera.position.set(3.2, 2.0, 4.6);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.1;
+renderer.domElement.addEventListener('pointerdown', () => setSpin(false), { once: true });
+
+const key = new THREE.DirectionalLight(0xffffff, 2.2);
+key.position.set(4, 6, 3);
+scene.add(key);
+scene.add(new THREE.AmbientLight(0x8899bb, 0.35));
+
+// Ground grid for scale reference.
+const grid = new THREE.GridHelper(10, 20, 0x3a4654, 0x232b34);
+grid.position.y = -1.25;
+scene.add(grid);
+
+const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const info = $('info');
+
+let current: THREE.Object3D | undefined;
+let wireframe = false;
+
+function frameObject(obj: THREE.Object3D): void {
+  const box = new THREE.Box3().setFromObject(obj);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  const scale = 2.4 / maxDim;
+  obj.scale.setScalar(scale);
+  obj.position.sub(center.multiplyScalar(scale));
+  controls.target.set(0, 0, 0);
+  camera.position.set(3.2, 2.0, 4.6);
+  controls.update();
+  let tris = 0;
+  obj.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (mesh.isMesh) {
+      const geo = mesh.geometry as THREE.BufferGeometry;
+      tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of mats) {
+        if ('wireframe' in m) (m as THREE.MeshStandardMaterial).wireframe = wireframe;
+      }
+    }
+  });
+  info.textContent = `${Math.round(tris).toLocaleString()} 三角面 · 拖动旋转，滚轮/双指缩放`;
+}
+
+function setCurrent(obj: THREE.Object3D, label: string): void {
+  if (current) scene.remove(current);
+  current = obj;
+  scene.add(obj);
+  frameObject(obj);
+  info.textContent = `${label} · ${info.textContent}`;
+}
+
+// Built-in sample so the page is never empty: a procedural low-poly
+// rocket from primitives (no external asset to go stale).
+function sampleRocket(): THREE.Group {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe8eef4, roughness: 0.35, metalness: 0.15 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xd94f4f, roughness: 0.4 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x2a3138, roughness: 0.5, metalness: 0.4 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.7, 40), bodyMat);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 40), redMat);
+  nose.position.y = 1.27;
+  const window_ = new THREE.Mesh(
+    new THREE.SphereGeometry(0.17, 32, 24),
+    new THREE.MeshPhysicalMaterial({ color: 0x5db9e8, roughness: 0.05, metalness: 0.1, clearcoat: 1 }),
+  );
+  window_.position.set(0, 0.45, 0.40);
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.34, 0.35, 32), darkMat);
+  nozzle.position.y = -1.02;
+  g.add(body, nose, window_, nozzle);
+  for (let i = 0; i < 3; i += 1) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.75, 0.5), redMat);
+    const a = (i / 3) * Math.PI * 2;
+    fin.position.set(Math.sin(a) * 0.55, -0.72, Math.cos(a) * 0.55);
+    fin.rotation.y = a;
+    fin.rotation.x = Math.cos(a) * 0.18;
+    fin.rotation.z = -Math.sin(a) * 0.18;
+    g.add(fin);
+  }
+  return g;
+}
+setCurrent(sampleRocket(), '示例：代码搭的小火箭，拖入你的模型或图片试试');
+
+// Image -> relief plane: luminance displaces vertices. Honest pseudo-3D.
+let reliefDepth = 0.35;
+let reliefImage: HTMLImageElement | undefined;
+function buildRelief(): void {
+  if (!reliefImage) return;
+  const img = reliefImage;
+  const aspect = img.naturalWidth / img.naturalHeight;
+  const w = aspect >= 1 ? 2.6 : 2.6 * aspect;
+  const h = aspect >= 1 ? 2.6 / aspect : 2.6;
+  const seg = 180;
+  const geo = new THREE.PlaneGeometry(w, h, seg, Math.round(seg / aspect) || seg);
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = Math.max(1, Math.round(256 / aspect));
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) {
+    const u = (pos.getX(i) / w) + 0.5;
+    const v = 0.5 - (pos.getY(i) / h);
+    const px = Math.min(canvas.width - 1, Math.floor(u * canvas.width));
+    const py = Math.min(canvas.height - 1, Math.floor(v * canvas.height));
+    const idx = (py * canvas.width + px) * 4;
+    const lum = (pixels[idx] * 0.299 + pixels[idx + 1] * 0.587 + pixels[idx + 2] * 0.114) / 255;
+    pos.setZ(i, (lum - 0.5) * reliefDepth);
+  }
+  geo.computeVertexNormals();
+  const texture = new THREE.Texture(img);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    map: texture, roughness: 0.85, side: THREE.DoubleSide,
+  }));
+  setCurrent(mesh, '图片浮雕（亮度起伏，伪 3D）');
+}
+
+async function loadFile(file: File): Promise<void> {
+  const name = file.name.toLowerCase();
+  info.textContent = `加载 ${file.name} …`;
+  try {
+    if (file.type.startsWith('image/')) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('图片读不出来'));
+        img.src = url;
+      });
+      reliefImage = img;
+      buildRelief();
+      return;
+    }
+    const buffer = await file.arrayBuffer();
+    if (name.endsWith('.glb') || name.endsWith('.gltf')) {
+      const gltf = await new GLTFLoader().parseAsync(buffer, '');
+      setCurrent(gltf.scene, file.name);
+    } else if (name.endsWith('.obj')) {
+      const obj = new OBJLoader().parse(new TextDecoder().decode(buffer));
+      obj.traverse((node) => {
+        const mesh = node as THREE.Mesh;
+        if (mesh.isMesh && !(mesh.material as THREE.Material)?.type?.includes('Standard')) {
+          mesh.material = new THREE.MeshStandardMaterial({ color: 0xb8c4d0, roughness: 0.45, metalness: 0.1 });
+        }
+      });
+      setCurrent(obj, file.name);
+    } else if (name.endsWith('.stl')) {
+      const geo = new STLLoader().parse(buffer);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+        color: 0xb8c4d0, roughness: 0.45, metalness: 0.1,
+      }));
+      setCurrent(mesh, file.name);
+    } else {
+      info.textContent = `不支持这个格式：${file.name}（要 GLB/GLTF/OBJ/STL 或图片）`;
+    }
+  } catch (err) {
+    info.textContent = `加载失败：${file.name}（${err instanceof Error ? err.message : '未知错误'}）`;
+  }
+}
+
+// Drag & drop + file picker.
+const drop = $('drop');
+addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+addEventListener('dragleave', () => drop.classList.remove('over'));
+addEventListener('drop', (e) => {
+  e.preventDefault();
+  drop.classList.remove('over');
+  const file = e.dataTransfer?.files?.[0];
+  if (file) void loadFile(file);
+});
+$('open').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', (e) => {
+  const file = (e.target as HTMLInputElement).files?.[0];
+  if (file) void loadFile(file);
+});
+
+// Controls.
+function setSpin(on: boolean): void {
+  controls.autoRotate = on;
+  $('spin').classList.toggle('on', on);
+}
+$('spin').addEventListener('click', () => setSpin(!controls.autoRotate));
+$('wire').addEventListener('click', (e) => {
+  wireframe = !wireframe;
+  (e.currentTarget as HTMLElement).classList.toggle('on', wireframe);
+  if (current) frameObject(current);
+});
+$('bg').addEventListener('click', (e) => {
+  const light = scene.background instanceof THREE.Color && scene.background.getHex() === 0x101418;
+  scene.background = new THREE.Color(light ? 0xe8eef4 : 0x101418);
+  (e.currentTarget as HTMLElement).classList.toggle('on', light);
+  (e.currentTarget as HTMLElement).textContent = light ? '深色背景' : '浅色背景';
+});
+$('depth').addEventListener('input', (e) => {
+  reliefDepth = Number((e.target as HTMLInputElement).value);
+  $('depthV').textContent = reliefDepth.toFixed(2);
+  if (reliefImage) buildRelief();
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+let frames = 0;
+let last = performance.now();
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+  frames += 1;
+  const now = performance.now();
+  if (now - last >= 500) {
+    $('fps').textContent = `${Math.round((frames * 1000) / (now - last))} fps`;
+    frames = 0;
+    last = now;
+  }
+});

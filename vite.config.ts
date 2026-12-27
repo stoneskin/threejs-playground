@@ -23,6 +23,7 @@ export default defineConfig({
       input: {
         main: 'index.html',
         glassCup: 'glass-cup.html',
+        modelViewer: 'model-viewer.html',
       },
       output: {
         // Explicit: hashed names are the cache-busting mechanism.
