@@ -66,7 +66,7 @@ const STR = {
     loadFail: (n: string, e: string) => `加载失败：${n}（${e}）`,
     urlFail: (e: string) => `链接加载失败（${e}）。常见原因：对方网站不允许跨站读取（CORS），把文件下载后用「上传文件」打开。`,
     unknown: '未知错误',
-    samples: '示例…',
+    samples: '示例…', log: '日志',
   },
   en: {
     title: '3D Viewer', ways: 'Three ways in: drag & drop · upload · paste a link',
@@ -83,20 +83,36 @@ const STR = {
     loadFail: (n: string, e: string) => `Load failed: ${n} (${e})`,
     urlFail: (e: string) => `Link failed (${e}). Usually the site blocks cross-origin reads (CORS) — download the file and use Upload instead.`,
     unknown: 'unknown error',
-    samples: 'Samples…',
+    samples: 'Samples…', log: 'Log',
   },
 } as const;
 const t = () => STR[lang];
 
-// Status toast: big and central, errors stay until the next action.
+// Status toast for progress/success; errors get their own bar that no
+// later status can overwrite — it stays until tapped away. Every event
+// also lands in the log panel (日志 button), timestamped.
 const toast = $('toast');
+const errbar = $('errbar');
+const logEl = $('log');
 let toastTimer = 0;
-function showStatus(msg: string, isError = false): void {
-  toast.textContent = msg;
-  toast.className = isError ? 'show err' : 'show';
-  clearTimeout(toastTimer);
-  if (!isError) toastTimer = window.setTimeout(() => { toast.className = ''; }, 4000);
+function logEvent(msg: string): void {
+  const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  logEl.textContent = logEl.textContent ? `${logEl.textContent}\n${line}` : line;
+  logEl.scrollTop = logEl.scrollHeight;
 }
+function showStatus(msg: string, isError = false): void {
+  logEvent(isError ? `ERROR ${msg}` : msg);
+  if (isError) {
+    errbar.textContent = `⚠ ${msg}（点此关闭 / tap to dismiss）`;
+    errbar.className = 'show';
+    return;
+  }
+  toast.textContent = msg;
+  toast.className = 'show';
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { toast.className = ''; }, 4000);
+}
+errbar.addEventListener('click', () => { errbar.className = ''; });
 let lastStatus = '';
 
 let current: THREE.Object3D | undefined;
@@ -342,6 +358,7 @@ function applyLang(): void {
   $('drop').textContent = t().drop;
   ($('url') as HTMLInputElement).placeholder = t().urlPh;
   $('lang').textContent = lang === 'zh' ? 'EN' : '中文';
+  $('logBtn').textContent = t().log;
   fillSamples();
 }
 $('lang').addEventListener('click', () => {
@@ -390,6 +407,10 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
+$('logBtn').addEventListener('click', (e) => {
+  logEl.classList.toggle('show');
+  (e.currentTarget as HTMLElement).classList.toggle('on', logEl.classList.contains('show'));
+});
 applyLang();
 
 let frames = 0;

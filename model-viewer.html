@@ -27,6 +27,22 @@
   }
   #toast.show { opacity: 1; }
   #toast.err { border-color: rgba(232,110,93,.8); }
+  #errbar {
+    position: fixed; left: 50%; transform: translateX(-50%); top: 118px;
+    width: min(560px, calc(100vw - 24px)); z-index: 51; display: none;
+    background: rgba(74,26,20,.95); border: 1px solid rgba(232,110,93,.9);
+    border-radius: 12px; padding: 10px 14px; color: #ffe9e4;
+    font-size: 14px; line-height: 1.5; cursor: pointer;
+  }
+  #errbar.show { display: block; }
+  #log {
+    position: fixed; left: 12px; bottom: 190px; z-index: 49; display: none;
+    width: min(420px, calc(100vw - 24px)); max-height: 38vh; overflow: auto;
+    background: rgba(10,14,18,.92); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 12px; padding: 10px 12px; color: #c8d4de;
+    font: 12px/1.6 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all;
+  }
+  #log.show { display: block; }
   select {
     flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10px;
     border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07);
@@ -68,6 +84,8 @@
   <span id="tFormats">支持 GLB / GLTF / OBJ / STL 模型和图片（图片变浮雕面）</span>
 </div>
 <div id="toast"></div>
+<div id="errbar"></div>
+<div id="log"></div>
 <div id="drop">松手加载</div>
 <div id="panel">
   <div class="row">
@@ -85,6 +103,7 @@
     <button id="spin" class="on">自动旋转</button>
     <button id="wire">线框</button>
     <button id="bg">浅色背景</button>
+    <button id="logBtn">日志</button>
   </div>
   <input id="file" type="file" accept=".glb,.gltf,.obj,.stl,image/*" hidden>
 </div>
