@@ -46,7 +46,74 @@ grid.position.y = -1.25;
 scene.add(grid);
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
-const info = $('info');
+// --- i18n (zh/en toggle, ?lang=en, remembered) ---
+type Lang = 'zh' | 'en';
+let lang: Lang = (new URLSearchParams(location.search).get('lang')
+  ?? localStorage.getItem('viewer-lang') ?? 'zh') === 'en' ? 'en' : 'zh';
+const STR = {
+  zh: {
+    title: '3D 查看器', ways: '三种打开方式：拖入文件 · 上传 · 粘贴链接',
+    formats: '支持 GLB / GLTF / OBJ / STL 模型和图片（图片变浮雕面）',
+    depth: '浮雕深度', loadUrl: '加载链接', upload: '上传文件', spin: '自动旋转',
+    wire: '线框', bgLight: '浅色背景', bgDark: '深色背景', drop: '松手加载',
+    urlPh: '粘贴模型或图片链接 https://…',
+    tris: (n: string) => `${n} 三角面 · 拖动旋转，滚轮/双指缩放`,
+    rocket: '示例：代码搭的小火箭，拖入你的模型或图片试试',
+    relief: '图片浮雕（亮度起伏，伪 3D）',
+    loading: (n: string) => `加载 ${n} …`,
+    badImage: '图片读不出来',
+    unsupported: (n: string) => `不支持这个格式：${n}（要 GLB/GLTF/OBJ/STL 或图片）`,
+    loadFail: (n: string, e: string) => `加载失败：${n}（${e}）`,
+    urlFail: (e: string) => `链接加载失败（${e}）。常见原因：对方网站不允许跨站读取（CORS），把文件下载后用「上传文件」打开。`,
+    unknown: '未知错误',
+    samples: '示例…', log: '日志',
+  },
+  en: {
+    title: '3D Viewer', ways: 'Three ways in: drag & drop · upload · paste a link',
+    formats: 'GLB / GLTF / OBJ / STL models and images (images become relief planes)',
+    depth: 'Relief depth', loadUrl: 'Load link', upload: 'Upload file', spin: 'Auto-rotate',
+    wire: 'Wireframe', bgLight: 'Light background', bgDark: 'Dark background', drop: 'Drop to load',
+    urlPh: 'Paste a model or image link https://…',
+    tris: (n: string) => `${n} triangles · drag to orbit, scroll/pinch to zoom`,
+    rocket: 'Sample: a rocket built from code — drop in your own model or image',
+    relief: 'Image relief (luminance displacement, pseudo-3D)',
+    loading: (n: string) => `Loading ${n} …`,
+    badImage: 'Could not read the image',
+    unsupported: (n: string) => `Unsupported format: ${n} (need GLB/GLTF/OBJ/STL or an image)`,
+    loadFail: (n: string, e: string) => `Load failed: ${n} (${e})`,
+    urlFail: (e: string) => `Link failed (${e}). Usually the site blocks cross-origin reads (CORS) — download the file and use Upload instead.`,
+    unknown: 'unknown error',
+    samples: 'Samples…', log: 'Log',
+  },
+} as const;
+const t = () => STR[lang];
+
+// Status toast for progress/success; errors get their own bar that no
+// later status can overwrite — it stays until tapped away. Every event
+// also lands in the log panel (日志 button), timestamped.
+const toast = $('toast');
+const errbar = $('errbar');
+const logEl = $('log');
+let toastTimer = 0;
+function logEvent(msg: string): void {
+  const line = `[${new Date().toLocaleTimeString()}] ${msg}`;
+  logEl.textContent = logEl.textContent ? `${logEl.textContent}\n${line}` : line;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function showStatus(msg: string, isError = false): void {
+  logEvent(isError ? `ERROR ${msg}` : msg);
+  if (isError) {
+    errbar.textContent = `⚠ ${msg}（点此关闭 / tap to dismiss）`;
+    errbar.className = 'show';
+    return;
+  }
+  toast.textContent = msg;
+  toast.className = 'show';
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { toast.className = ''; }, 4000);
+}
+errbar.addEventListener('click', () => { errbar.className = ''; });
+let lastStatus = '';
 
 let current: THREE.Object3D | undefined;
 let wireframe = false;
@@ -74,7 +141,7 @@ function frameObject(obj: THREE.Object3D): void {
       }
     }
   });
-  info.textContent = `${Math.round(tris).toLocaleString()} 三角面 · 拖动旋转，滚轮/双指缩放`;
+  lastStatus = t().tris(Math.round(tris).toLocaleString());
 }
 
 function setCurrent(obj: THREE.Object3D, label: string): void {
@@ -82,7 +149,7 @@ function setCurrent(obj: THREE.Object3D, label: string): void {
   current = obj;
   scene.add(obj);
   frameObject(obj);
-  info.textContent = `${label} · ${info.textContent}`;
+  showStatus(`${label} · ${lastStatus}`);
 }
 
 // Built-in sample so the page is never empty: a procedural low-poly
@@ -114,7 +181,7 @@ function sampleRocket(): THREE.Group {
   }
   return g;
 }
-setCurrent(sampleRocket(), '示例：代码搭的小火箭，拖入你的模型或图片试试');
+setCurrent(sampleRocket(), t().rocket);
 
 // Image -> relief plane: luminance displaces vertices. Honest pseudo-3D.
 let reliefDepth = 0.35;
@@ -150,12 +217,12 @@ function buildRelief(): void {
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
     map: texture, roughness: 0.85, side: THREE.DoubleSide,
   }));
-  setCurrent(mesh, '图片浮雕（亮度起伏，伪 3D）');
+  setCurrent(mesh, t().relief);
 }
 
 async function loadFile(file: File): Promise<void> {
   const name = file.name.toLowerCase();
-  info.textContent = `加载 ${file.name} …`;
+  showStatus(t().loading(file.name));
   try {
     // Some sources (Android file managers, some CDNs) hand over an empty
     // or generic MIME type; fall back to the extension.
@@ -166,7 +233,7 @@ async function loadFile(file: File): Promise<void> {
       const img = new Image();
       await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
-        img.onerror = () => reject(new Error('图片读不出来'));
+        img.onerror = () => reject(new Error(t().badImage));
         img.src = url;
       });
       reliefImage = img;
@@ -194,10 +261,10 @@ async function loadFile(file: File): Promise<void> {
       }));
       setCurrent(mesh, file.name);
     } else {
-      info.textContent = `不支持这个格式：${file.name}（要 GLB/GLTF/OBJ/STL 或图片）`;
+      showStatus(t().unsupported(file.name), true);
     }
   } catch (err) {
-    info.textContent = `加载失败：${file.name}（${err instanceof Error ? err.message : '未知错误'}）`;
+    showStatus(t().loadFail(file.name, err instanceof Error ? err.message : t().unknown), true);
   }
 }
 
@@ -223,7 +290,7 @@ async function loadFromUrl(raw: string): Promise<void> {
   const url = raw.trim();
   if (!url) return;
   history.replaceState(null, '', `${location.pathname}?src=${encodeURIComponent(url)}`);
-  info.textContent = `加载链接 ${url} …`;
+  showStatus(t().loading(url));
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -232,7 +299,7 @@ async function loadFromUrl(raw: string): Promise<void> {
     const name = decodeURIComponent(path.split('/').pop() || 'model.glb');
     await loadFile(new File([blob], name, { type: blob.type }));
   } catch (err) {
-    info.textContent = `链接加载失败（${err instanceof Error ? err.message : '未知错误'}）。常见原因：对方网站不允许跨站读取（CORS），把文件下载后用「上传文件」打开。`;
+    showStatus(t().urlFail(err instanceof Error ? err.message : t().unknown), true);
   }
 }
 $('loadUrl').addEventListener('click', () => {
@@ -241,10 +308,63 @@ $('loadUrl').addEventListener('click', () => {
 $('url').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') void loadFromUrl(($('url') as HTMLInputElement).value);
 });
-$('sampleUrl').addEventListener('click', () => {
-  const sample = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/DamagedHelmet/glTF-Binary/DamagedHelmet.glb';
-  ($('url') as HTMLInputElement).value = sample;
-  void loadFromUrl(sample);
+// Sample dropdown: Khronos GLB models + two of Annabelle's renders as
+// relief images (Weebly serves them with CORS *).
+const KH = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0';
+const ANN = 'https://sunflower111portfolio.weebly.com/uploads/7/9/9/0/79909554';
+const SAMPLES: { zh: string; en: string; url?: string }[] = [
+  { zh: '示例：代码小火箭', en: 'Sample: code rocket' },
+  { zh: '模型：破损头盔 DamagedHelmet', en: 'Model: DamagedHelmet', url: `${KH}/DamagedHelmet/glTF-Binary/DamagedHelmet.glb` },
+  { zh: '模型：鸭子 Duck', en: 'Model: Duck', url: `${KH}/Duck/glTF-Binary/Duck.glb` },
+  { zh: '模型：牛油果 Avocado', en: 'Model: Avocado', url: `${KH}/Avocado/glTF-Binary/Avocado.glb` },
+  { zh: '模型：灯笼 Lantern', en: 'Model: Lantern', url: `${KH}/Lantern/glTF-Binary/Lantern.glb` },
+  { zh: '图片浮雕：Annabelle 的 King', en: "Relief image: Annabelle's King", url: `${ANN}/king-render2_3.png` },
+  { zh: '图片浮雕：Annabelle 的番茄', en: "Relief image: Annabelle's Tomato", url: `${ANN}/tomato-render2_3.jpg` },
+];
+function fillSamples(): void {
+  const sel = $('samples') as HTMLSelectElement;
+  sel.innerHTML = '';
+  SAMPLES.forEach((sample, i) => {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = sample[lang];
+    sel.appendChild(opt);
+  });
+}
+$('samples').addEventListener('change', (e) => {
+  const sample = SAMPLES[Number((e.target as HTMLSelectElement).value)];
+  if (!sample) return;
+  if (sample.url) {
+    ($('url') as HTMLInputElement).value = sample.url;
+    void loadFromUrl(sample.url);
+  } else {
+    history.replaceState(null, '', location.pathname);
+    setCurrent(sampleRocket(), t().rocket);
+  }
+});
+
+// Language toggle.
+function applyLang(): void {
+  document.documentElement.lang = lang === 'zh' ? 'zh' : 'en';
+  $('tTitle').textContent = t().title;
+  $('tWays').textContent = t().ways;
+  $('tFormats').textContent = t().formats;
+  $('tDepth').textContent = t().depth;
+  $('loadUrl').textContent = t().loadUrl;
+  $('open').textContent = t().upload;
+  $('spin').textContent = t().spin;
+  $('wire').textContent = t().wire;
+  $('bg').textContent = bgIsLight ? t().bgDark : t().bgLight;
+  $('drop').textContent = t().drop;
+  ($('url') as HTMLInputElement).placeholder = t().urlPh;
+  $('lang').textContent = lang === 'zh' ? 'EN' : '中文';
+  $('logBtn').textContent = t().log;
+  fillSamples();
+}
+$('lang').addEventListener('click', () => {
+  lang = lang === 'zh' ? 'en' : 'zh';
+  localStorage.setItem('viewer-lang', lang);
+  applyLang();
 });
 
 // Shareable links: ?src=<url> (aliases ?img= ?model=) auto-loads on open.
@@ -268,11 +388,12 @@ $('wire').addEventListener('click', (e) => {
   (e.currentTarget as HTMLElement).classList.toggle('on', wireframe);
   if (current) frameObject(current);
 });
+let bgIsLight = false;
 $('bg').addEventListener('click', (e) => {
-  const light = scene.background instanceof THREE.Color && scene.background.getHex() === 0x101418;
-  scene.background = new THREE.Color(light ? 0xe8eef4 : 0x101418);
-  (e.currentTarget as HTMLElement).classList.toggle('on', light);
-  (e.currentTarget as HTMLElement).textContent = light ? '深色背景' : '浅色背景';
+  bgIsLight = !bgIsLight;
+  scene.background = new THREE.Color(bgIsLight ? 0xe8eef4 : 0x101418);
+  (e.currentTarget as HTMLElement).classList.toggle('on', bgIsLight);
+  (e.currentTarget as HTMLElement).textContent = bgIsLight ? t().bgDark : t().bgLight;
 });
 $('depth').addEventListener('input', (e) => {
   reliefDepth = Number((e.target as HTMLInputElement).value);
@@ -285,6 +406,12 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
+
+$('logBtn').addEventListener('click', (e) => {
+  logEl.classList.toggle('show');
+  (e.currentTarget as HTMLElement).classList.toggle('on', logEl.classList.contains('show'));
+});
+applyLang();
 
 let frames = 0;
 let last = performance.now();
