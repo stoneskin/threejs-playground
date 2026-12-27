@@ -119,13 +119,18 @@ let current: THREE.Object3D | undefined;
 let wireframe = false;
 
 function frameObject(obj: THREE.Object3D): void {
+  // Idempotent: measure from identity transform, or a second call would
+  // rescale an already-scaled object and shrink it (wireframe toggle bug).
+  obj.scale.setScalar(1);
+  obj.position.set(0, 0, 0);
+  obj.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(obj);
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
   const maxDim = Math.max(size.x, size.y, size.z) || 1;
   const scale = 2.4 / maxDim;
   obj.scale.setScalar(scale);
-  obj.position.sub(center.multiplyScalar(scale));
+  obj.position.copy(center.multiplyScalar(-scale));
   controls.target.set(0, 0, 0);
   camera.position.set(3.2, 2.0, 4.6);
   controls.update();
@@ -400,7 +405,16 @@ $('spin').addEventListener('click', () => setSpin(!controls.autoRotate));
 $('wire').addEventListener('click', (e) => {
   wireframe = !wireframe;
   (e.currentTarget as HTMLElement).classList.toggle('on', wireframe);
-  if (current) frameObject(current);
+  // Flip the material flag only — never reframe: size and camera stay put.
+  current?.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (mesh.isMesh) {
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const m of mats) {
+        if ('wireframe' in m) (m as THREE.MeshStandardMaterial).wireframe = wireframe;
+      }
+    }
+  });
 });
 let bgIsLight = false;
 $('bg').addEventListener('click', (e) => {
