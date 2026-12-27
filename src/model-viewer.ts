@@ -218,6 +218,7 @@ $('file').addEventListener('change', (e) => {
 async function loadFromUrl(raw: string): Promise<void> {
   const url = raw.trim();
   if (!url) return;
+  history.replaceState(null, '', `${location.pathname}?src=${encodeURIComponent(url)}`);
   info.textContent = `加载链接 ${url} …`;
   try {
     const res = await fetch(url);
@@ -241,6 +242,16 @@ $('sampleUrl').addEventListener('click', () => {
   ($('url') as HTMLInputElement).value = sample;
   void loadFromUrl(sample);
 });
+
+// Shareable links: ?src=<url> (aliases ?img= ?model=) auto-loads on open.
+// Loading from the link box rewrites the address bar to the same form, so
+// copying the URL shares exactly what is on screen.
+const params = new URLSearchParams(location.search);
+const srcParam = params.get('src') ?? params.get('img') ?? params.get('model');
+if (srcParam) {
+  ($('url') as HTMLInputElement).value = srcParam;
+  void loadFromUrl(srcParam);
+}
 
 // Controls.
 function setSpin(on: boolean): void {
