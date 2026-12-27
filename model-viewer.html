@@ -17,6 +17,22 @@
   #hud b { font-size: 17px; }
   #hud span { display: block; font-size: 12.5px; opacity: .85; }
   #fps { color: #8fd3a8; font-variant-numeric: tabular-nums; }
+  #toast {
+    position: fixed; left: 50%; transform: translateX(-50%); top: 64px;
+    width: min(560px, calc(100vw - 24px)); z-index: 50;
+    background: rgba(18,24,32,.92); border: 1px solid rgba(93,185,232,.55);
+    border-radius: 12px; padding: 10px 14px; color: #e8eef4;
+    font-size: 14px; line-height: 1.5; text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  #toast.show { opacity: 1; }
+  #toast.err { border-color: rgba(232,110,93,.8); }
+  select {
+    flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07);
+    color: #e8eef4; font-size: 13.5px;
+  }
+  select option { color: #101418; }
   #drop {
     position: fixed; inset: 14px; border: 2px dashed rgba(93,185,232,.0);
     border-radius: 20px; pointer-events: none; transition: border-color .15s, background .15s;
@@ -47,22 +63,23 @@
 <body>
 <div id="app"></div>
 <div id="hud">
-  <b>3D 查看器</b>
-  <span>三种打开方式：拖入文件 · 点「上传文件」· 粘贴链接点「加载链接」 · <span id="fps">-- fps</span></span>
-  <span>支持 GLB / GLTF / OBJ / STL 模型和图片（图片变浮雕面）</span>
-  <span id="info">示例模型加载中…</span>
+  <b id="tTitle">3D 查看器</b>
+  <span><span id="tWays">三种打开方式：拖入文件 · 上传 · 粘贴链接</span> · <span id="fps">-- fps</span></span>
+  <span id="tFormats">支持 GLB / GLTF / OBJ / STL 模型和图片（图片变浮雕面）</span>
 </div>
+<div id="toast"></div>
 <div id="drop">松手加载</div>
 <div id="panel">
+  <div class="row">
+    <select id="samples"></select>
+    <button id="lang" style="flex:none;min-width:64px">EN</button>
+  </div>
   <div class="row">
     <input id="url" type="url" inputmode="url" placeholder="粘贴模型或图片链接 https://…"
       style="flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#e8eef4;font-size:13.5px">
     <button id="loadUrl" style="flex:none;min-width:88px">加载链接</button>
   </div>
-  <div class="row" style="margin-top:0">
-    <button id="sampleUrl" style="flex:none;min-width:0;padding:5px 10px;font-size:12px;opacity:.9">试个示例链接（DamagedHelmet.glb）</button>
-  </div>
-  <div class="row"><label>浮雕深度</label><input id="depth" type="range" min="0" max="1" step="0.01" value="0.35"><output id="depthV">0.35</output></div>
+  <div class="row"><label id="tDepth">浮雕深度</label><input id="depth" type="range" min="0" max="1" step="0.01" value="0.35"><output id="depthV">0.35</output></div>
   <div class="btns">
     <button id="open">上传文件</button>
     <button id="spin" class="on">自动旋转</button>
