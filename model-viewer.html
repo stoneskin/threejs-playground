@@ -48,14 +48,23 @@
 <div id="app"></div>
 <div id="hud">
   <b>3D 查看器</b>
-  <span>拖入 GLB / GLTF / OBJ / STL 模型，或一张图片 · <span id="fps">-- fps</span></span>
+  <span>三种打开方式：拖入文件 · 点「上传文件」· 粘贴链接点「加载链接」 · <span id="fps">-- fps</span></span>
+  <span>支持 GLB / GLTF / OBJ / STL 模型和图片（图片变浮雕面）</span>
   <span id="info">示例模型加载中…</span>
 </div>
 <div id="drop">松手加载</div>
 <div id="panel">
+  <div class="row">
+    <input id="url" type="url" inputmode="url" placeholder="粘贴模型或图片链接 https://…"
+      style="flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#e8eef4;font-size:13.5px">
+    <button id="loadUrl" style="flex:none;min-width:88px">加载链接</button>
+  </div>
+  <div class="row" style="margin-top:0">
+    <button id="sampleUrl" style="flex:none;min-width:0;padding:5px 10px;font-size:12px;opacity:.9">试个示例链接（DamagedHelmet.glb）</button>
+  </div>
   <div class="row"><label>浮雕深度</label><input id="depth" type="range" min="0" max="1" step="0.01" value="0.35"><output id="depthV">0.35</output></div>
   <div class="btns">
-    <button id="open">打开文件</button>
+    <button id="open">上传文件</button>
     <button id="spin" class="on">自动旋转</button>
     <button id="wire">线框</button>
     <button id="bg">浅色背景</button>
