@@ -49,7 +49,7 @@ const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) 
 // --- i18n (zh/en toggle, ?lang=en, remembered) ---
 type Lang = 'zh' | 'en';
 let lang: Lang = (new URLSearchParams(location.search).get('lang')
-  ?? localStorage.getItem('viewer-lang') ?? 'zh') === 'en' ? 'en' : 'zh';
+  ?? localStorage.getItem('viewer-lang') ?? 'en') === 'zh' ? 'zh' : 'en';
 const STR = {
   zh: {
     title: '3D 查看器', ways: '三种打开方式：拖入文件 · 上传 · 粘贴链接',
