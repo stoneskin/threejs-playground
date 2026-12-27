@@ -157,7 +157,11 @@ async function loadFile(file: File): Promise<void> {
   const name = file.name.toLowerCase();
   info.textContent = `加载 ${file.name} …`;
   try {
-    if (file.type.startsWith('image/')) {
+    // Some sources (Android file managers, some CDNs) hand over an empty
+    // or generic MIME type; fall back to the extension.
+    const isImage = file.type.startsWith('image/')
+      || /\.(jpe?g|png|webp|gif|bmp|avif)$/.test(name);
+    if (isImage) {
       const url = URL.createObjectURL(file);
       const img = new Image();
       await new Promise<void>((resolve, reject) => {
