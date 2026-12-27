@@ -213,6 +213,35 @@ $('file').addEventListener('change', (e) => {
   if (file) void loadFile(file);
 });
 
+// Paste-a-link loading. The remote server must allow CORS (GitHub raw,
+// most CDNs and model hosts do; random hotlink-protected sites do not).
+async function loadFromUrl(raw: string): Promise<void> {
+  const url = raw.trim();
+  if (!url) return;
+  info.textContent = `加载链接 ${url} …`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    const path = new URL(url).pathname;
+    const name = decodeURIComponent(path.split('/').pop() || 'model.glb');
+    await loadFile(new File([blob], name, { type: blob.type }));
+  } catch (err) {
+    info.textContent = `链接加载失败（${err instanceof Error ? err.message : '未知错误'}）。常见原因：对方网站不允许跨站读取（CORS），把文件下载后用「上传文件」打开。`;
+  }
+}
+$('loadUrl').addEventListener('click', () => {
+  void loadFromUrl(($('url') as HTMLInputElement).value);
+});
+$('url').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') void loadFromUrl(($('url') as HTMLInputElement).value);
+});
+$('sampleUrl').addEventListener('click', () => {
+  const sample = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Models/master/2.0/DamagedHelmet/glTF-Binary/DamagedHelmet.glb';
+  ($('url') as HTMLInputElement).value = sample;
+  void loadFromUrl(sample);
+});
+
 // Controls.
 function setSpin(on: boolean): void {
   controls.autoRotate = on;
