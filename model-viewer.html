@@ -53,9 +53,12 @@
     position: fixed; inset: 14px; border: 2px dashed rgba(93,185,232,.0);
     border-radius: 20px; pointer-events: none; transition: border-color .15s, background .15s;
     display: flex; align-items: center; justify-content: center;
-    color: #bfe3f7; font-size: 20px; text-shadow: 0 1px 8px rgba(0,0,0,.8);
+    color: transparent; font-size: 20px; text-shadow: none;
   }
-  #drop.over { border-color: rgba(93,185,232,.9); background: rgba(37,109,150,.18); }
+  #drop.over {
+    border-color: rgba(93,185,232,.9); background: rgba(37,109,150,.18);
+    color: #bfe3f7; text-shadow: 0 1px 8px rgba(0,0,0,.8);
+  }
   #panel {
     position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px;
     width: min(560px, calc(100vw - 24px));

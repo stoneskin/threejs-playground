@@ -211,12 +211,22 @@ function buildRelief(): void {
     pos.setZ(i, (lum - 0.5) * reliefDepth);
   }
   geo.computeVertexNormals();
-  const texture = new THREE.Texture(img);
+  // Texture from a canvas, not the <img>: on Android Chrome an img-element
+  // texture can upload black before decode finishes, and a black plane on
+  // a dark background reads as "image did not load" (Stone, 2026-12-27).
+  const texCanvas = document.createElement('canvas');
+  const texScale = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+  texCanvas.width = Math.max(1, Math.round(img.naturalWidth * texScale));
+  texCanvas.height = Math.max(1, Math.round(img.naturalHeight * texScale));
+  texCanvas.getContext('2d')!.drawImage(img, 0, 0, texCanvas.width, texCanvas.height);
+  const texture = new THREE.CanvasTexture(texCanvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
     map: texture, roughness: 0.85, side: THREE.DoubleSide,
+    // Emissive floor so the image is visible even if lighting is dim.
+    emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0.45,
   }));
+  mesh.frustumCulled = false;
   setCurrent(mesh, t().relief);
 }
 
@@ -236,6 +246,7 @@ async function loadFile(file: File): Promise<void> {
         img.onerror = () => reject(new Error(t().badImage));
         img.src = url;
       });
+      await img.decode().catch(() => undefined);
       reliefImage = img;
       buildRelief();
       return;
