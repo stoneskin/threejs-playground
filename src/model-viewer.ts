@@ -204,8 +204,11 @@ function buildRelief(): void {
   for (let i = 0; i < pos.count; i += 1) {
     const u = (pos.getX(i) / w) + 0.5;
     const v = 0.5 - (pos.getY(i) / h);
-    const px = Math.min(canvas.width - 1, Math.floor(u * canvas.width));
-    const py = Math.min(canvas.height - 1, Math.floor(v * canvas.height));
+    // Clamp both ends: float32 vertex coords make v a hair negative on
+    // the top row, py=-1 read undefined -> NaN row -> NaN bounding box
+    // -> whole plane at NaN position, invisible (2026-12-27).
+    const px = Math.max(0, Math.min(canvas.width - 1, Math.floor(u * canvas.width)));
+    const py = Math.max(0, Math.min(canvas.height - 1, Math.floor(v * canvas.height)));
     const idx = (py * canvas.width + px) * 4;
     const lum = (pixels[idx] * 0.299 + pixels[idx + 1] * 0.587 + pixels[idx + 2] * 0.114) / 255;
     pos.setZ(i, (lum - 0.5) * reliefDepth);
